@@ -1,0 +1,676 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  /* 터치할 때 화면이 끌리거나 확대·선택되지 않게 */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+
+html,
+body {
+  /* 길게 눌러도 메뉴나 복사 풍선이 뜨지 않게 */
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100dvh; /* 휴대폰 주소창을 뺀 높이 */
+}
+
+#stage {
+  position: relative;
+  overflow: hidden;
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#error {
+  position: fixed;
+  inset: auto 16px 16px 16px;
+  padding: 12px 16px;
+  background: #5a1620;
+  color: #fff;
+  font: 14px sans-serif;
+}
+
+/* ── 게임 위 화면: 1280×720 기준으로 만들고 게임 화면과 같은 비율로 확대 ──
+   글씨는 모두 --min-font(config.ui.minFontPx, 기본 20px) 이상. 휴대폰 가로(약 0.54배)에서 약 11px. */
+:root {
+  --min-font: 20px;
+}
+
+#ui {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 720px;
+  transform-origin: 0 0;
+  transform: scale(var(--fit, 1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-family: system-ui, "Malgun Gothic", sans-serif;
+  font-size: var(--min-font);
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+#ui[data-screen="dim"] { background: rgba(8, 10, 22, 0.72); }
+#ui[data-screen="title"] { background: #6b5a80 url("../assets/title_bg.webp") center / cover no-repeat; }
+
+#ui[hidden],
+#touch[hidden],
+.stick-base[hidden],
+#error[hidden],
+#pause[hidden],
+#debug[hidden] {
+  display: none;
+}
+
+button { font-family: inherit; }
+
+#pause {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--fit, 1) * 30px);
+  right: calc(var(--fit, 1) * 12px);
+  width: calc(var(--fit, 1) * 56px);
+  height: calc(var(--fit, 1) * 52px);
+  font: bold calc(var(--fit, 1) * 26px) system-ui, sans-serif;
+  color: #fff;
+  background: rgba(20, 16, 30, 0.75);
+  border: 2px solid #e0b45a;
+  border-radius: calc(var(--fit, 1) * 10px);
+  cursor: pointer;
+}
+
+/* 시작 화면: 제목은 위, 버튼은 오른쪽 아래, 조작법은 아래 가장자리(가운데 아래의 24호를 가리지 않는다) */
+.title-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.game-title {
+  position: absolute;
+  top: 18px;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-family: "Malgun Gothic", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 124px;
+  letter-spacing: 6px;
+  color: #fff3c4;
+  -webkit-text-stroke: 14px #c98a1d;
+  paint-order: stroke fill;
+  /* 도트 느낌의 계단식 그림자 */
+  filter: drop-shadow(4px 0 0 #4a2408) drop-shadow(-4px 0 0 #4a2408)
+    drop-shadow(0 4px 0 #4a2408) drop-shadow(0 -4px 0 #4a2408) drop-shadow(0 8px 0 rgba(40, 16, 30, 0.55));
+}
+
+.wood {
+  background: rgba(92, 56, 28, 0.82);
+  border: 4px solid #d9a441;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 3px rgba(40, 20, 6, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.menu {
+  position: absolute;
+  right: 28px;
+  bottom: 52px;
+  width: 300px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.menu-button {
+  padding: 12px 16px;
+  font-size: 24px;
+  font-weight: bold;
+  color: #fff;
+  background: #7a4d28;
+  border: 3px solid #e0b45a;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.menu-button:hover { background: #956033; }
+.menu-button.primary { font-size: 30px; background: #b4551a; }
+.menu-button.off { background: #4a4452; border-color: #8d87a3; }
+
+.controls {
+  position: absolute;
+  left: 20px;
+  bottom: 12px;
+  margin: 0;
+  padding: 4px 14px;
+  background: rgba(30, 18, 30, 0.72);
+  border-radius: 8px;
+}
+
+.panel {
+  width: 1240px;
+  text-align: center;
+}
+
+.panel.box {
+  width: 640px;
+  padding: 22px 24px;
+  background: #241a2e;
+  border: 3px solid #e0b45a;
+  border-radius: 14px;
+}
+
+.panel.box.wide { width: 900px; }
+.panel.box.result { width: 980px; }
+.panel.box.pause { width: 860px; }
+
+.panel h2 {
+  margin: 0 0 4px;
+  font-size: 36px;
+  line-height: 1.2;
+  color: #ffe066;
+}
+
+.hint {
+  margin: 4px 0 10px;
+  color: #d8dcef;
+}
+
+.hint.notice {
+  color: #ffd9a0;
+  font-weight: bold;
+}
+
+.cards {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 6px 0 0;
+}
+
+.card {
+  position: relative;
+  width: 292px;
+  height: 416px;
+  padding: 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: #2c2238;
+  border: 3px solid #8a6a3a;
+  border-radius: 12px;
+  color: inherit;
+  font-size: var(--min-font);
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.card:hover:not(:disabled) {
+  border-color: #ffe066;
+  background: #392b48;
+}
+
+.card:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.card.bannable { border-color: #ff5d6c; }
+.card.unbannable { opacity: 0.4; }
+
+.card-key {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  font-size: 24px;
+  font-weight: bold;
+  color: #ffe066;
+}
+
+.card-kind {
+  padding: 0 12px;
+  border-radius: 14px;
+  background: #555;
+}
+
+.card-kind.carrot { background: #c25a16; }
+.card-kind.sub { background: #11777c; }
+.card-kind.passive { background: #4e6a24; }
+
+.card-icon {
+  width: 60px;
+  height: 60px;
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.card-name { font-size: 26px; }
+.card-level { color: #8ff0ee; }
+.card-desc { flex: 1; }
+
+.card.combo {
+  border-color: #ffe066;
+  animation: sparkle 1.1s ease-in-out infinite;
+}
+
+.card-spark {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  font-size: 30px;
+  color: #ffe066;
+  animation: twinkle 0.9s ease-in-out infinite;
+}
+
+@keyframes sparkle {
+  0%, 100% { box-shadow: 0 0 4px 1px rgba(255, 224, 102, 0.35); }
+  50% { box-shadow: 0 0 20px 6px rgba(255, 224, 102, 0.85); }
+}
+
+@keyframes twinkle {
+  0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.6; }
+  50% { transform: scale(1.25) rotate(45deg); opacity: 1; }
+}
+
+.card-evo { color: #ffd98a; }
+.card-synergy { color: #9dffb0; }
+
+.card-tags {
+  display: flex;
+  gap: 6px;
+}
+
+.tag {
+  padding: 0 9px;
+  border: 1px solid #b9a6d6;
+  border-radius: 9px;
+  color: #ddd0f5;
+}
+
+.card.lab {
+  width: 330px;
+  height: 360px;
+  padding-top: 22px;
+  gap: 12px;
+  background: #1f2c38;
+}
+
+.lab-no {
+  font-size: 44px;
+  font-weight: 900;
+  color: #8ff0ee;
+}
+
+.good { font-size: 22px; color: #9dffb0; }
+.bad { font-size: 22px; color: #ff9b9b; }
+
+.card.choice {
+  width: 390px;
+  height: 300px;
+  gap: 10px;
+  padding-top: 20px;
+}
+
+.card.choice.selected { border-color: #ffe066; background: #43321f; }
+.card-record { white-space: pre-line; color: #d8dcef; }
+
+.panel.box > .action { margin-top: 14px; }
+
+.panel > .action { margin-top: 18px; }
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.action {
+  padding: 8px 24px;
+  font-size: var(--min-font);
+  font-weight: bold;
+  color: #fff;
+  background: #6b4a2a;
+  border: 2px solid #e0b45a;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.action.active { background: #8e2433; }
+
+.action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.slots {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.slot-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slot-label {
+  width: 160px;
+  text-align: right;
+  color: #d8dcef;
+}
+
+.slot {
+  width: 250px;
+  border: 2px dashed #6d6684;
+  border-radius: 6px;
+  color: #a9a3bd;
+}
+
+.slot.filled {
+  border-style: solid;
+  border-color: #e0b45a;
+  color: #fff;
+}
+
+.synergy-list {
+  max-width: 1220px;
+  padding: 1px 14px;
+  color: #9dffb0;
+  background: rgba(10, 10, 20, 0.92);
+  border-radius: 6px;
+  line-height: 1.25;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 340px;
+  margin: 10px auto;
+}
+
+.summary {
+  margin: 10px 0;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.stat {
+  width: 280px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+}
+
+.stat-name { color: #d8dcef; }
+.stat-value { font-size: 34px; }
+.stat-best { color: #b9b3cd; }
+
+.badge {
+  display: inline-block;
+  padding: 0 10px;
+  font-weight: bold;
+  color: #3a2400;
+  background: #ffe066;
+  border-radius: 12px;
+}
+
+.codex-count {
+  margin: 6px 0;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.unlock {
+  margin: 6px 0 0;
+  font-size: 24px;
+  font-weight: bold;
+  color: #9dffb0;
+}
+
+.guide-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  text-align: left;
+}
+
+.guide-list li {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  padding: 7px 0;
+  font-size: 22px;
+}
+
+.guide-icon {
+  width: 36px;
+  flex: none;
+  text-align: center;
+  color: #ffe066;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 296px);
+  justify-content: center;
+  gap: 12px;
+}
+
+.codex-item {
+  height: 244px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: #221a2c;
+  border: 3px dashed #6d6684;
+  border-radius: 12px;
+}
+
+.codex-item.found {
+  background: #3a2c1c;
+  border: 3px solid #e0b45a;
+}
+
+.codex-icon {
+  width: 60px;
+  height: 60px;
+  image-rendering: pixelated;
+}
+
+.codex-mystery {
+  width: 60px;
+  height: 60px;
+  font-size: 40px;
+  line-height: 60px;
+  color: #8d87a3;
+  border: 2px solid #6d6684;
+  border-radius: 50%;
+}
+
+.codex-name { font-size: 24px; }
+.codex-recipe { color: #8ff0ee; }
+.codex-desc { color: #e4e0f2; }
+
+#debug {
+  position: absolute;
+  z-index: 2;
+  left: 8px;
+  top: 12%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #7dff8a;
+  font: 12px monospace;
+}
+
+/* ── 터치 조작 ── 휴대폰 화면 전체(검은 여백 포함)를 쓴다. */
+#touch {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  touch-action: none;
+}
+
+.stick-base {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(20, 16, 30, 0.28);
+  border: 3px solid rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+}
+
+.stick-knob {
+  position: absolute;
+  left: 28%;
+  top: 28%;
+  width: 44%;
+  height: 44%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.dash-button {
+  position: absolute;
+  right: calc(env(safe-area-inset-right, 0px) + 14px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  width: clamp(72px, 23vh, 104px);
+  height: clamp(72px, 23vh, 104px);
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  /* 바깥 고리: 충전 상태 */
+  background: conic-gradient(#4fe3e0 var(--charge, 360deg), rgba(10, 10, 20, 0.55) 0);
+  touch-action: none;
+}
+
+.dash-button span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  font: bold 17px system-ui, "Malgun Gothic", sans-serif;
+  color: #fff;
+  background: rgba(20, 120, 135, 0.82);
+}
+
+.dash-button.empty span {
+  color: #b9c2c8;
+  background: rgba(20, 16, 30, 0.72);
+}
+
+.dash-button.pressed { transform: scale(0.93); }
+
+/* 터치 화면: 모든 버튼을 엄지로 누르기 좋은 크기(실제 44px 이상)로 */
+body.touch {
+  --touch-min: calc(45px / var(--fit, 1));
+}
+
+body.touch #pause {
+  top: calc(var(--fit, 1) * 30px);
+  width: max(48px, calc(var(--fit, 1) * 56px));
+  height: max(48px, calc(var(--fit, 1) * 52px));
+  font-size: 22px;
+  z-index: 4; /* 조이스틱 층보다 위 */
+}
+
+body.touch .action,
+body.touch .menu-button {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+}
+
+body.touch .menu { bottom: 18px; padding: 12px; gap: 8px; width: 330px; }
+body.touch .controls { bottom: 6px; }
+body.touch .controls-line { display: none; }
+body.touch .card-key { display: none; }
+
+/* 버튼이 커진 만큼 다른 요소를 줄여 720 높이 안에 맞춘다. */
+body.touch .levelup h2 { font-size: 30px; margin: 0; }
+body.touch .levelup .hint { margin: 0 0 2px; }
+body.touch .levelup .card { height: 388px; gap: 3px; padding: 8px; }
+body.touch .levelup .card-icon { width: 52px; height: 52px; }
+body.touch .levelup .actions { margin-top: 8px; }
+body.touch .levelup .slots { margin-top: 6px; gap: 3px; }
+
+body.touch .stack { flex-direction: row; flex-wrap: wrap; justify-content: center; width: 100%; }
+body.touch .stack .menu-button { width: 290px; }
+body.touch .panel.box > .action,
+body.touch .panel > .action { margin-top: 10px; }
+body.touch .guide-list { margin: 6px 0; }
+body.touch .guide-list li { padding: 4px 0; }
+body.touch .codex-item { height: 232px; }
+
+/* ── 세로 화면 안내 (터치 기기에서만) ── */
+#rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: #fff;
+  background: #1a1226;
+  font-family: system-ui, "Malgun Gothic", sans-serif;
+}
+
+#rotate p { margin: 0; font-size: 26px; font-weight: bold; color: #ffe066; }
+#rotate small { font-size: 16px; color: #d8dcef; }
+.rotate-icon { font-size: 72px; color: #4fe3e0; animation: tilt 1.6s ease-in-out infinite; }
+
+@keyframes tilt {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(90deg); }
+}
+
+@media (orientation: portrait) {
+  body.touch #rotate { display: flex; }
+}

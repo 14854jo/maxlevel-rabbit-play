@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>만렙토끼</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <button id="pause" type="button" aria-label="일시정지" hidden>Ⅱ</button>
+    <div id="ui" hidden></div>
+  </div>
+  <div id="rotate" role="alert">
+    <div class="rotate-icon">↻</div>
+    <p>가로로 돌려 주세요</p>
+    <small>만렙토끼는 가로 화면에서 즐길 수 있어요.</small>
+  </div>
+  <div id="error" hidden></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
