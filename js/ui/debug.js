@@ -5,7 +5,7 @@ import { xpToNext } from '../game/leveling.js';
 import { spawnElite } from '../game/spawner.js';
 import { startWarning } from '../game/boss.js';
 
-export const isDebug = new URLSearchParams(window.location.search).get('debug') === '1';
+export const isDebug = false; // 배포본: ?debug=1 비활성
 
 export function createDebugPanel(parent, getWorld) {
   const state = { speed: 1, invincible: false };

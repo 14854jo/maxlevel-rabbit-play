@@ -2,7 +2,9 @@
 
 const MOB_SPRITES = ['mob_slime', 'mob_beetle', 'mob_rat', 'mob_mushroom'];
 const ENEMY_SPRITES = [...MOB_SPRITES, 'elite_drone', 'elite_fumigator', 'boss_phase1', 'boss_phase2'];
-const REQUIRED = ['player_a', 'player_b', 'carrot', 'exp_gem', 'heal_carrot', ...ENEMY_SPRITES];
+const WALK_FRAMES = 4;
+const PLAYER_WALK = ['a', 'b'].flatMap((k) => Array.from({ length: WALK_FRAMES }, (_, i) => `player_walk_${k}_${i + 1}`));
+const REQUIRED = ['player_a', 'player_b', ...PLAYER_WALK, 'carrot', 'exp_gem', 'heal_carrot', ...ENEMY_SPRITES];
 const OPTIONAL = ['tile_floor']; // 없으면 null → 임시 바닥 사용
 
 function loadImage(src) {

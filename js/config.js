@@ -39,7 +39,8 @@ export const CONFIG = {
     dashDistance: 150,        // 대시로 이동하는 거리(이동속도를 올린 만큼 130 → 150)
     dashDuration: 0.2,        // 대시에 걸리는 시간
     dashCooldown: 2.0,        // 대시를 다시 쓰기까지 걸리는 시간 (대시하는 동안은 무적)
-    flipWhenMovingRight: false, // false = 왼쪽으로 갈 때만 그림 좌우 반전(원본이 오른쪽을 봄)
+    walkFps: 8,               // 기본 이동속도일 때 걷기 프레임이 바뀌는 속도(1초에 몇 장). 빠르면 더 빨리 넘어간다
+    spriteFacing: 'left',     // 그림 원본이 바라보는 방향('left' 또는 'right'). 반대쪽으로 이동할 때 좌우 반전한다
     trailInterval: 0.035,     // 대시 잔상을 남기는 간격
     trailLife: 0.22,          // 대시 잔상이 사라지기까지의 시간
     magnetRadius: 110,        // 경험치 젬을 끌어당기는 기본 거리(적과 속도를 늘린 뒤 첫 레벨업이 늦어져 90 → 110)

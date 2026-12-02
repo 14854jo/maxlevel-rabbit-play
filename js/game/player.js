@@ -5,6 +5,9 @@ const P = CONFIG.player;
 // 플레이어의 (x, y)는 몸 가운데. 그림의 발밑은 이만큼 아래에 있다.
 export const FOOT_OFFSET = 28;
 
+const WALK_FRAMES = 4;
+const IDLE_FRAME = 1; // 서 있을 때 쓰는 프레임(2번)
+
 const BASE_STATS = { moveSpeed: P.moveSpeed, dashCooldown: P.dashCooldown, dashCharges: 1 };
 
 export function createPlayer() {
@@ -25,6 +28,8 @@ export function createPlayer() {
     invulnerable: false,
     trail: [],
     trailTimer: 0,
+    walkTime: 0,             // 걷기 그림 진행도(1.0마다 한 프레임). 멈추면 0
+    walkFrame: 1,            // 지금 그릴 프레임 번호(0~3). 서 있을 때는 2번 프레임(=1)
     dashCount: 0,            // 지금까지 대시한 횟수(대시 충격파가 새 대시를 알아차리는 데 사용)
     dashBuff: 0,             // '대시 직후'로 치는 남은 시간(돌진 시너지)
   };
@@ -72,11 +77,23 @@ export function updatePlayer(player, input, dt, stats = BASE_STATS) {
     player.trailTimer -= dt;
     if (player.trailTimer <= 0) {
       player.trailTimer = P.trailInterval;
-      player.trail.push({ x: player.x, y: player.y, facingX: player.facingX, life: P.trailLife });
+      player.trail.push({ x: player.x, y: player.y, facingX: player.facingX, frame: player.walkFrame, life: P.trailLife });
     }
   } else {
     player.x += dir.x * stats.moveSpeed * dt;
     player.y += dir.y * stats.moveSpeed * dt;
+  }
+
+  // 걷기 그림: 움직이는 동안 1→2→3→4 반복(속도에 비례), 멈추면 2번에 선다. 대시 중에는 그대로 둔다.
+  if (player.dashTime > 0) {
+    // 유지
+  } else if (moving) {
+    const pace = Math.min(1, Math.hypot(dir.x, dir.y)) * stats.moveSpeed / P.moveSpeed;
+    player.walkTime += dt * P.walkFps * pace;
+    player.walkFrame = Math.floor(player.walkTime) % WALK_FRAMES;
+  } else {
+    player.walkTime = 0;
+    player.walkFrame = IDLE_FRAME;
   }
   player.invulnerable = player.dashTime > 0 || player.hurtTimer > 0 || player.graceTimer > 0;
 
@@ -84,17 +101,20 @@ export function updatePlayer(player, input, dt, stats = BASE_STATS) {
   if (player.trail.length) player.trail = player.trail.filter((g) => g.life > 0);
 }
 
-function shouldFlip(facingX) {
-  return P.flipWhenMovingRight ? facingX > 0 : facingX < 0;
+export function shouldFlip(facingX) {
+  // 이동 방향만 기준이다. 그림이 바라보는 쪽(P.spriteFacing)과 반대로 갈 때 뒤집는다.
+  return P.spriteFacing === 'left' ? facingX > 0 : facingX < 0;
 }
 
 export function drawPlayer(ctx, player, images, awakened) {
-  const img = awakened ? images.player_b : images.player_a;
+  const set = awakened ? 'b' : 'a';
+  const frameOf = (n) => images[`player_walk_${set}_${(n ?? IDLE_FRAME) + 1}`];
+  const img = frameOf(player.walkFrame);
   const footY = player.y + FOOT_OFFSET;
 
   for (const ghost of player.trail) {
     ctx.globalAlpha = 0.45 * (ghost.life / P.trailLife);
-    drawSprite(ctx, img, ghost.x, ghost.y + FOOT_OFFSET, shouldFlip(ghost.facingX));
+    drawSprite(ctx, frameOf(ghost.frame), ghost.x, ghost.y + FOOT_OFFSET, shouldFlip(ghost.facingX));
   }
   ctx.globalAlpha = 1;
 
